@@ -116,3 +116,18 @@
 #'
 "reptiledb_062026"
 
+#' Reptile Checklist with Subspecies Information - October 2026
+#'
+#' A comprehensive dataset extracted from \href{http://www.reptile-database.org/}{The Reptile Database}
+#' containing taxonomic and nomenclatural information for reptile species and their subspecies.
+#' Each row corresponds to a species–subspecies combination (or a species without subspecies),
+#' with fields for authorship, year of description, and identifiers used by The Reptile Database.
+#'
+#' This object corresponds to the October 2026 snapshot of the checklist. The source export does
+#' not provide subspecies data, so subspecies-related columns are `NA`.
+#'
+#' @format A tibble with 12,687 rows and 13 columns.
+#' @source \url{http://www.reptile-database.org/}
+#'
+"reptiledb_102026"
+
