@@ -3,7 +3,7 @@ library(reptiledb.data)
 
 test_that("clean_reptile_data validates input data frame", {
   expect_error(clean_reptile_data("not a dataframe"), "Input 'data' must be a data frame")
-  expect_error(clean_reptile_data(data.frame(x = 1)), "Expected 8 columns")
+  expect_error(clean_reptile_data(data.frame(x = 1)), "Missing required columns")
 })
 
 test_that("clean_reptile_data cleans dummy reptile data frame correctly", {

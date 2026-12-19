@@ -4,10 +4,15 @@
 #' extracting taxonomic information, handling nomenclature changes, and
 #' standardizing species and subspecies names with their respective authors and years.
 #'
-#' @param data A data frame containing the raw reptile checklist data with
-#'   columns: type_species, species, author, subspecies, order, family, change, rdb_sp_id
-#' @param rename_cols Logical, whether to rename columns to standard names
-#'   (default: TRUE)
+#' @param data A data frame containing either the legacy checklist with
+#'   `Subspecies` and years in `Author`, or the October 2026 format with a
+#'   separate `Year` column and no subspecies column. Missing subspecies
+#'   information is returned as `NA`; this does not imply that a species has
+#'   no recognized subspecies. Additional columns are ignored.
+#' @param rename_cols Logical, whether to normalize source column names and
+#'   known aliases (default: TRUE). If FALSE, use the standard names
+#'   `species`, `author`, `order`, `family`, `change`, `rdb_sp_id`, and
+#'   `subspecies` and/or `year`.
 #'
 #' @return A cleaned tibble with standardized taxonomic columns.
 #'
@@ -22,26 +27,34 @@ clean_reptile_data <- function(data, rename_cols = TRUE) {
 
   # Rename columns if requested
   if (rename_cols) {
-    if (ncol(data) != 8) {
-      stop("Expected 8 columns in input data for renaming")
-    }
+    column_names <- tolower(trimws(names(data)))
+    column_names[column_names == "changes"] <- "change"
+    column_names[column_names %in% c("sp#", "sp_id")] <- "rdb_sp_id"
+    names(data) <- column_names
+  }
 
-    data <- data |>
-      purrr::set_names(c("type_species",
-                         "species",
-                         "author",
-                         "subspecies",
-                         "order",
-                         "family",
-                         "change",
-                         "rdb_sp_id"))
+  if (anyDuplicated(names(data))) {
+    stop("Duplicate column names after normalization")
   }
 
   # Required columns check
-  required_cols <- c("species", "author", "subspecies", "order", "family", "change", "rdb_sp_id")
+  required_cols <- c("species", "author", "order", "family", "change", "rdb_sp_id")
   missing_cols <- setdiff(required_cols, names(data))
   if (length(missing_cols) > 0) {
     stop("Missing required columns: ", paste(missing_cols, collapse = ", "))
+  }
+
+  if (!"subspecies" %in% names(data)) {
+    if (!"year" %in% names(data)) {
+      stop("Missing required columns: subspecies or year")
+    }
+    data$subspecies <- rep(NA_character_, nrow(data))
+  }
+  data$subspecies <- as.character(data$subspecies)
+  data$species_name_year <- if ("year" %in% names(data)) {
+    stringr::str_extract(as.character(data$year), "[0-9]{4}")
+  } else {
+    rep(NA_character_, nrow(data))
   }
 
   # Main data processing pipeline
@@ -73,7 +86,7 @@ clean_reptile_data <- function(data, rename_cols = TRUE) {
       into = c("genus", "epithet", "subspecies_name", "subspecie_author_info"),
       regex = "([A-Z][a-z]+)\\s+([a-z\\-]+)\\s+([a-z\\-]+)\\s+(.+)",
       remove = FALSE,
-      convert = TRUE
+      convert = FALSE
     ) |>
 
     # Handle cases where primary extraction fails
@@ -131,7 +144,9 @@ clean_reptile_data <- function(data, rename_cols = TRUE) {
 
     # Extract species year and author
     dplyr::mutate(
-      species_name_year = stringr::str_extract(author, "[0-9]{4}"),
+      species_name_year = dplyr::coalesce(
+        species_name_year, stringr::str_extract(author, "[0-9]{4}")
+      ),
       species_name_year = dplyr::case_when(
         is.na(species_name_year) & stringr::str_detect(author, "\\([^)]*[0-9]{4}[^)]*\\)") ~
           stringr::str_extract(author, "(?<=\\()[^)]*[0-9]{4}[^)]*(?=\\))"),

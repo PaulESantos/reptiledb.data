@@ -7,11 +7,16 @@
 clean_reptile_data(data, rename_cols = TRUE)
 }
 \arguments{
-\item{data}{A data frame containing the raw reptile checklist data with
-columns: type_species, species, author, subspecies, order, family, change, rdb_sp_id}
+\item{data}{A data frame containing either the legacy checklist with
+\code{Subspecies} and years in \code{Author}, or the October 2026 format with a
+separate \code{Year} column and no subspecies column. Missing subspecies
+information is returned as \code{NA}; this does not imply that a species has
+no recognized subspecies. Additional columns are ignored.}
 
-\item{rename_cols}{Logical, whether to rename columns to standard names
-(default: TRUE)}
+\item{rename_cols}{Logical, whether to normalize source column names and
+known aliases (default: TRUE). If FALSE, use the standard names
+\code{species}, \code{author}, \code{order}, \code{family}, \code{change}, \code{rdb_sp_id}, and
+\code{subspecies} and/or \code{year}.}
 }
 \value{
 A cleaned tibble with standardized taxonomic columns.

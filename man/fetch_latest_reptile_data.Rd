@@ -36,7 +36,7 @@ and caches the result for fast future retrieval.
 \examples{
 \donttest{
 # Fetch the latest dataset online
-reptile_data <- fetch_latest_reptile_data()
+reptile_data <- fetch_latest_reptile_data(cache = FALSE)
 head(reptile_data)
 }
 
